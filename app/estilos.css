@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Cores em hex: o gerador de PDF não lê as cores do Tailwind */
+/* CORES BASE, EM HEX POR CAUSA DO PDF */
 :root {
   color-scheme: dark;
 }
@@ -10,7 +10,7 @@ body {
   color: #ffffff;
 }
 
-/* Peças usadas em várias telas */
+/* CLASSES USADAS EM VÁRIAS TELAS */
 @layer components {
   .cartao {
     @apply rounded-xl border border-white/10 bg-white/5 shadow-none;
@@ -35,16 +35,13 @@ body {
   .link-menu {
     @apply text-sm font-medium transition-colors text-zinc-400 hover:text-white;
   }
-}
 
-/* Título de seção com barra azul em cima, para marcar onde cada parte começa */
-@layer components {
   .titulo-secao {
     @apply text-3xl font-bold tracking-tight before:mb-5 before:block before:h-1.5 before:w-16 before:rounded-full before:bg-blue-500 before:content-[''] sm:text-4xl md:text-5xl;
   }
 }
 
-/* As perguntas abrem e fecham deslizando */
+/* ANIMAÇÃO DAS PERGUNTAS FREQUENTES */
 html {
   interpolate-size: allow-keywords;
 }
@@ -59,4 +56,16 @@ details::details-content {
 
 details[open]::details-content {
   height: auto;
+}
+
+/* TEXTO QUE SURGE SUAVE AO TROCAR ENTRE ENTRAR E CRIAR CONTA */
+.aparecer {
+  animation: aparecer 0.35s ease;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }

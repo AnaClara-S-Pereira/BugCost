@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Download, X } from "lucide-react";
 import { Analise, MINUTOS_MES, limparCodigo, reais } from "./tipos";
 
-// Relatório para ver na tela e baixar em PDF
-// Estilos em style={{}} e cores hex: o gerador de PDF não lê as cores do Tailwind
 
+// RELATÓRIO EM PDF, COM CORES EM HEX PORQUE O GERADOR NÃO LÊ AS DO TAILWIND
 type Props = {
   dados: Analise;
   faturamento: number;
@@ -34,9 +33,9 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
   const data = new Date().toLocaleDateString("pt-BR");
   const valorMinuto = reais(faturamento / MINUTOS_MES);
 
-  const codigo = limparCodigo(dados?.codigoSugestao);
+  const codigo = limparCodigo(dados.codigoSugestao);
 
-  // O PDF é uma cópia da folha branca
+  // GERA O PDF A PARTIR DA FOLHA BRANCA
   async function baixarPdf() {
     if (!folhaRef.current) return;
     setGerando(true);
@@ -61,7 +60,6 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
     }
   }
 
-  // Esc fecha a tela e a página de trás não rola
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") fechar();
@@ -76,17 +74,12 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-black/90">
-      {/* Barra de cima, fica fora do PDF */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-3 border-b shadow-sm border-white/10 bg-zinc-950">
         <h2 className="font-bold">Pré-visualização do relatório</h2>
         <div className="flex items-center gap-3">
-          <button
-              onClick={baixarPdf}
-              disabled={gerando}
-              className="botao"
-            >
-              <Download size={16} />
-              {gerando ? "Gerando..." : "Baixar PDF"}
+          <button onClick={baixarPdf} disabled={gerando} className="botao">
+            <Download size={16} />
+            {gerando ? "Gerando..." : "Baixar PDF"}
           </button>
           <button onClick={fechar} aria-label="Fechar" className="link-menu p-1 cursor-pointer">
             <X />
@@ -94,7 +87,7 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
         </div>
       </div>
 
-      {/* Folha do relatório: o que está aqui vai para o PDF */}
+      {/* CONTEÚDO DO RELATÓRIO */}
       <div className="flex-1 overflow-auto p-4 sm:p-8">
         <div
           ref={folhaRef}
@@ -160,9 +153,9 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
 
           <div className="evitar-quebra" style={{ display: "flex", gap: 12, marginBottom: 24 }}>
             {[
-              ["Fora do ar", `${dados?.downtimeMinutos ?? "-"} min`],
-              ["Erros encontrados", dados?.errosEncontrados],
-              ["Nível de risco", dados?.nivelRisco],
+              ["Fora do ar", `${dados.downtimeMinutos ?? "-"} min`],
+              ["Erros encontrados", dados.errosEncontrados],
+              ["Nível de risco", dados.nivelRisco],
               ["Valor por minuto", valorMinuto],
             ].map(([nome, valor]) => (
               <div
@@ -177,22 +170,22 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
 
           <div className="evitar-quebra" style={{ marginBottom: 22 }}>
             <h3 style={titulo}>Resumo</h3>
-            <p style={{ margin: 0 }}>{dados?.explicacao}</p>
+            <p style={{ margin: 0 }}>{dados.explicacao}</p>
           </div>
 
           <div className="evitar-quebra" style={{ marginBottom: 22 }}>
             <h3 style={titulo}>Impacto no negócio</h3>
-            <p style={{ margin: 0 }}>{dados?.impactoDireto}</p>
+            <p style={{ margin: 0 }}>{dados.impactoDireto}</p>
             <p style={{ margin: "8px 0 0", color: cinza, fontSize: 12 }}>
               Cálculo: faturamento mensal de {reais(faturamento)} ÷ 43.200
-              minutos = {valorMinuto} por minuto, multiplicado por {dados?.downtimeMinutos ?? 0}{" "}
+              minutos = {valorMinuto} por minuto, multiplicado por {dados.downtimeMinutos ?? 0}{" "}
               minutos fora do ar.
             </p>
           </div>
 
           <div style={{ marginBottom: 22 }}>
             <h3 style={titulo}>Erros encontrados</h3>
-            {dados?.listaDeErros?.map((erro: string, i: number) => (
+            {dados.listaDeErros?.map((erro, i) => (
               <div
                 key={i}
                 className="evitar-quebra"

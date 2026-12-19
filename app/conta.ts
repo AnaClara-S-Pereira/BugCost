@@ -1,12 +1,10 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { Analise } from "./dashboard/tipos";
 
-// Contas guardadas no localStorage: valem só neste navegador
-// Para ter login em qualquer aparelho, trocar este arquivo por um banco de dados
 
+// CONTAS E HISTÓRICO SALVOS NO NAVEGADOR (LOCALSTORAGE)
 export type AnaliseSalva = {
   id: string;
-  // Resumo do texto do log: identifica o mesmo log enviado de novo
   chave?: string;
   data: string;
   arquivo: string;
@@ -50,7 +48,7 @@ export function contaAtual(): Conta | null {
   return lerContas()[localStorage.getItem(SESSAO) || ""] ?? null;
 }
 
-// A senha é guardada embaralhada (SHA-256 com sal), nunca em texto puro
+// CADASTRO E LOGIN, COM A SENHA EMBARALHADA
 async function embaralhar(senha: string, sal: string) {
   const bytes = new TextEncoder().encode(sal + senha);
   const hash = await crypto.subtle.digest("SHA-256", bytes);
@@ -114,11 +112,11 @@ export function excluirConta() {
   gravar(contas, null);
 }
 
+// HISTÓRICO: O MESMO LOG CONTA UMA VEZ SÓ
 export async function chaveDoLog(log: string) {
   return embaralhar(log.replace(/\r/g, "").trim(), "");
 }
 
-// O mesmo log conta uma vez só no histórico e nas somas: a análise nova substitui a anterior
 export function salvarAnalise(analise: AnaliseSalva) {
   const conta = contaAtual();
   if (!conta) return;
@@ -126,6 +124,7 @@ export function salvarAnalise(analise: AnaliseSalva) {
   atualizarConta({ analises: [analise, ...outras].slice(0, LIMITE_HISTORICO) });
 }
 
+// ATUALIZA A TELA QUANDO A CONTA MUDA
 function assinar(avisar: () => void) {
   window.addEventListener(MUDOU, avisar);
   window.addEventListener("storage", avisar);
@@ -135,7 +134,6 @@ function assinar(avisar: () => void) {
   };
 }
 
-// undefined = ainda carregando, null = ninguém logado
 export function useConta(): Conta | null | undefined {
   const texto = useSyncExternalStore(
     assinar,

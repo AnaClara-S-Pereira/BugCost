@@ -4,7 +4,7 @@ import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { useConta } from "./conta";
 
-// Mostra a foto de quem está logado, ou a inicial do nome
+// MOSTRA O LINK DE ENTRAR OU A FOTO DE QUEM ESTÁ LOGADO
 export function Avatar({ nome, foto, classe }: { nome: string; foto: string; classe: string }) {
   if (foto) {
     // eslint-disable-next-line @next/next/no-img-element

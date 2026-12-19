@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-// Logo redonda com o nome, usada no topo das telas
+// LOGO COM O NOME, NO TOPO DAS TELAS
 export default function Logo() {
   return (
     <Link href="/" title="Página inicial" className="flex w-fit items-center gap-3">

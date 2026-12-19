@@ -3,7 +3,7 @@ import { Mistral } from "@mistralai/mistralai";
 
 const client = new Mistral({ apiKey: process.env.MISTRAL_API_KEY || "" });
 
-// Se um modelo falhar (ex: limite de uso), tenta o próximo
+// MODELOS DE IA E INSTRUÇÕES ENVIADAS
 const MODELOS = [
   "mistral-small-latest",
   "ministral-8b-latest",
@@ -27,19 +27,18 @@ Formato:
  "impactoDireto": "Impacto no negócio"
 }`;
 
-// Converte para texto e tira os asteriscos de markdown
+// TIRA OS SÍMBOLOS DE MARKDOWN DA RESPOSTA
 function limparTexto(valor: unknown) {
   const texto = typeof valor === "string" ? valor : JSON.stringify(valor ?? "");
   return texto.replace(/\*/g, "");
 }
 
-// No código só sai o negrito: o asterisco sozinho faz parte da sintaxe
 function limparNegrito(valor: unknown) {
   const texto = typeof valor === "string" ? valor : JSON.stringify(valor ?? "");
   return texto.replace(/\*\*(\S[^*\n]*?)\*\*/g, "$1");
 }
 
-// Envia o log para a IA e devolve o JSON da análise
+// CHAMA A IA E, SE UM MODELO FALHAR, TENTA O PRÓXIMO
 async function chamarIA(logTexto: string) {
   for (const model of MODELOS) {
     try {
@@ -62,7 +61,7 @@ async function chamarIA(logTexto: string) {
   throw new Error("Todos os modelos falharam");
 }
 
-// Recebe o log e o faturamento e calcula o prejuízo
+// CALCULA O PREJUÍZO (43.200 = MINUTOS EM 30 DIAS)
 export async function POST(request: Request) {
   try {
     const { logTexto, faturamento } = await request.json();
@@ -71,7 +70,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Log vazio" }, { status: 400 });
     }
 
-    // 43.200 = minutos em um mês de 30 dias
     const valorMinuto = (parseFloat(faturamento) || 0) / 43200;
 
     const dadosIA = await chamarIA(logTexto);
@@ -83,7 +81,6 @@ export async function POST(request: Request) {
       explicacao: limparTexto(dadosIA.explicacao),
       impactoDireto: limparTexto(dadosIA.impactoDireto),
       codigoSugestao: limparNegrito(dadosIA.codigoSugestao),
-      // A tela quebra se a lista vier em outro formato
       listaDeErros: Array.isArray(dadosIA.listaDeErros)
         ? dadosIA.listaDeErros.map((erro: unknown) =>
             typeof erro === "string" ? erro : JSON.stringify(erro)

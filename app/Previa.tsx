@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 
+// IMAGENS DAS TELAS DO SISTEMA, TROCADAS PELOS BOTÕES
 const TELAS = [
   {
     nome: "Painel",
@@ -26,7 +27,6 @@ const TELAS = [
   },
 ];
 
-// Fotos das telas do sistema, trocadas pelos botões
 export default function Previa() {
   const [atual, setAtual] = useState(0);
   const tela = TELAS[atual];
@@ -54,7 +54,6 @@ export default function Previa() {
           <p className="apagado mt-2 text-xs">Telas reais com dados de exemplo. Clique na imagem para ampliar.</p>
         </div>
 
-        {/* A largura segue a altura da janela: a foto aparece inteira sem rolar */}
         <a
           href={tela.imagem}
           target="_blank"

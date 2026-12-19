@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, FileText, Upload } from "lucide-react";
 import LinkConta from "../LinkConta";
 
+// LOG DE EXEMPLO E PASSOS DA TELA
 const LOG_EXEMPLO = `2026-03-10 14:02:11 ERROR [checkout-api] ConnectionTimeoutException: banco de dados nao respondeu em 30000ms
     at PagamentoService.processar(PagamentoService.java:142)
 2026-03-10 14:05:47 ERROR [checkout-api] HikariPool-1 - Connection is not available, request timed out
@@ -26,10 +27,8 @@ export default function Hub() {
   const [aviso, setAviso] = useState("");
   const router = useRouter();
 
-  // Preenche com o último faturamento usado
   useEffect(() => {
     const salvo = localStorage.getItem("bugcostFaturamento");
-    // localStorage só existe no navegador, por isso é lido depois da montagem
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (salvo) setValor(salvo);
   }, []);
@@ -40,13 +39,12 @@ export default function Hub() {
     setArquivo(novo);
   }
 
-  // Para testar o site sem ter um log em mãos
   function usarExemplo() {
     escolher(new File([LOG_EXEMPLO], "exemplo.log", { type: "text/plain" }));
     if (!valor) setValor("50000");
   }
 
-  // Lê o log, salva no navegador e abre o dashboard
+  // LÊ O ARQUIVO, SALVA NO NAVEGADOR E ABRE O DASHBOARD
   const calcular = (e: FormEvent) => {
     e.preventDefault();
     if (!valor || !arquivo) return setAviso("Preencha o faturamento e escolha o arquivo.");
@@ -71,8 +69,7 @@ export default function Hub() {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden font-sans selection:bg-[#1f4693] selection:text-white">
-      {/* Vídeo de fundo */}
-      <video autoPlay loop muted playsInline className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15 block">
+      <video autoPlay loop muted playsInline className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15">
         <source src="/FundoCod.mp4" type="video/mp4" />
       </video>
 
@@ -82,13 +79,10 @@ export default function Hub() {
             <ArrowLeft size={18} />
             Voltar
           </Link>
-          <div className="flex items-center gap-4">
-            <LinkConta />
-          </div>
+          <LinkConta />
         </div>
 
         <div className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-2 lg:gap-20">
-          {/* Título e passos */}
           <div>
             <h1 className="text-4xl leading-tight font-bold tracking-tight md:text-5xl">
               Quanto o seu bug <br />
@@ -110,7 +104,7 @@ export default function Hub() {
             </ol>
           </div>
 
-          {/* Formulário */}
+          {/* FORMULÁRIO DE ENVIO */}
           <div className="cartao w-full max-w-md !rounded-2xl p-6 !shadow-2xl sm:p-8 lg:ml-auto !bg-zinc-900/80">
             <h2 className="mb-6 text-xl font-bold">Avaliação do arquivo</h2>
 
@@ -122,7 +116,6 @@ export default function Hub() {
 
               <div className="space-y-2">
                 <span className="text-sm font-semibold">Arquivo de log</span>
-                {/* Aceita clique ou arrastar o arquivo */}
                 <label
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {

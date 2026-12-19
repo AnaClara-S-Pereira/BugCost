@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { alterarSenha, excluirConta } from "../conta";
 
+// TROCA A SENHA E EXCLUI A CONTA
 export default function Seguranca() {
   const [aberto, setAberto] = useState(false);
   const [atual, setAtual] = useState("");

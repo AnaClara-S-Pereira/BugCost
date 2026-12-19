@@ -12,7 +12,7 @@ import MeusDados from "./MeusDados";
 import Seguranca from "./Seguranca";
 import Logo from "../Logo";
 
-// Corta a foto em quadrado e reduz, para caber no navegador
+// CORTA A FOTO EM QUADRADO E DIMINUI O TAMANHO
 async function prepararFoto(arquivo: File) {
   const imagem = await createImageBitmap(arquivo);
   const lado = Math.min(imagem.width, imagem.height);
@@ -34,8 +34,9 @@ export default function Perfil() {
 
   if (!conta) return <div className="min-h-screen" />;
 
+  // NÚMEROS CALCULADOS A PARTIR DO HISTÓRICO
   const { analises } = conta;
-  const somar = (valor: (a: (typeof analises)[number]) => unknown) => analises.reduce((total, a) => total + (Number(valor(a)) || 0), 0);
+  const somar = (campo: "downtimeMinutos" | "errosEncontrados") => analises.reduce((soma, a) => soma + (Number(a.dados[campo]) || 0), 0);
 
   const prejuizos = analises.map((a) => Number(a.dados.prejuizoEstimado) || 0);
   const total = prejuizos.reduce((soma, v) => soma + v, 0);
@@ -44,8 +45,8 @@ export default function Perfil() {
   const numeros = [
     { nome: "Análises feitas", valor: analises.length, Icone: FileSearch },
     { nome: "Prejuízo somado", valor: reais(total), Icone: TrendingDown },
-    { nome: "Minutos fora do ar", valor: somar((a) => a.dados.downtimeMinutos), Icone: Clock },
-    { nome: "Erros encontrados", valor: somar((a) => a.dados.errosEncontrados), Icone: AlertTriangle },
+    { nome: "Minutos fora do ar", valor: somar("downtimeMinutos"), Icone: Clock },
+    { nome: "Erros encontrados", valor: somar("errosEncontrados"), Icone: AlertTriangle },
   ];
 
   const resumo = [
@@ -62,7 +63,6 @@ export default function Perfil() {
     { Icone: CalendarDays, texto: `No BugCost desde ${new Date(conta.criadaEm).toLocaleDateString("pt-BR")}` },
   ].filter((d) => d.texto);
 
-  // Volta para o dashboard que estava aberto; se não tinha nenhum, para o início
   function voltar() {
     router.push(sessionStorage.getItem("bugcostPainel") || "/");
   }
@@ -88,6 +88,7 @@ export default function Perfil() {
         <Logo />
       </div>
 
+      {/* DADOS DA PESSOA E TOTAIS */}
       <header className="cartao flex flex-col gap-5 p-5 sm:flex-row sm:items-center">
         <label className="relative w-fit shrink-0 cursor-pointer" title="Trocar foto">
           <Avatar nome={conta.nome} foto={conta.foto} classe="size-28 text-4xl" />
@@ -99,7 +100,7 @@ export default function Perfil() {
 
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold break-words sm:text-3xl">{conta.nome}</h1>
-          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 apagado text-sm">
+          <div className="apagado mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             {detalhes.map(({ Icone, texto }) => (
               <span key={texto} className="flex items-center gap-1.5 break-all">
                 <Icone size={15} />
@@ -131,7 +132,7 @@ export default function Perfil() {
         ))}
       </div>
 
-      {/* As duas colunas ocupam o resto da altura da tela */}
+      {/* HISTÓRICO, RESUMO, DADOS E SEGURANÇA */}
       <div className="grid flex-1 gap-5 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-5">
           <Historico analises={analises} />

@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Pencil } from "lucide-react";
 import { Conta, atualizarConta } from "../conta";
 
+// VÊ E EDITA OS DADOS DA CONTA
 export default function MeusDados({ conta }: { conta: Conta }) {
   const [editando, setEditando] = useState(false);
   const [form, setForm] = useState({ nome: conta.nome, empresa: conta.empresa, cargo: conta.cargo });

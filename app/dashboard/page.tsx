@@ -34,14 +34,11 @@ export default function Dashboard() {
   const [erro, setErro] = useState<string | null>(null);
   const [faturamento, setFaturamento] = useState(0);
 
-  // Envia o log salvo para a API
-  // Se a API falhar, mostra um exemplo com aviso
+  // BUSCA A ANÁLISE: NO HISTÓRICO, NA ÚLTIMA CONSULTA OU NA IA
   useEffect(() => {
     async function analisarDados() {
-      // O perfil usa este endereço no botão de voltar
       sessionStorage.setItem("bugcostPainel", "/dashboard" + window.location.search);
 
-      // Análise aberta pelo histórico do perfil: não chama a API de novo
       const id = new URLSearchParams(window.location.search).get("salva");
       const salva = contaAtual()?.analises.find((a) => a.id === id);
       if (salva) {
@@ -60,7 +57,6 @@ export default function Dashboard() {
       }
       setFaturamento(parseFloat(valorSalvo) || 0);
 
-      // Entra no histórico de quem está logado
       async function guardarNoHistorico(dados: Analise) {
         if (!contaAtual()) return;
         try {
@@ -78,13 +74,11 @@ export default function Dashboard() {
         }
       }
 
-      // Voltando para a mesma análise: mostra o resultado guardado, sem chamar a IA
       const analiseId = localStorage.getItem("bugcostAnaliseId");
       const guardado = JSON.parse(sessionStorage.getItem("bugcostResultado") || "null");
       if (analiseId && guardado?.id === analiseId) {
         setDadosIA(guardado.dados);
         setCarregando(false);
-        // Análise feita antes de entrar na conta
         if (!guardado.salvo) await guardarNoHistorico(guardado.dados);
         return;
       }
@@ -127,7 +121,7 @@ export default function Dashboard() {
     setTimeout(() => setCopiado(false), 2000);
   }
 
-  // Carregando enquanto a IA analisa
+  // TELA DE ESPERA
   if (carregando) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#040a1c]">
@@ -139,7 +133,7 @@ export default function Dashboard() {
 
   return (
     <div className="relative flex min-h-screen overflow-x-hidden font-sans bg-zinc-950">
-      {/* Conteúdo principal */}
+      {/* RESULTADO DA ANÁLISE */}
       <main className={`w-full p-4 transition-all duration-500 md:p-8 ${painelAberto ? "lg:mr-[33%]" : ""}`}>
         {erro && (
           <div className="mx-auto mb-6 flex max-w-6xl items-center justify-between gap-4 rounded-lg border p-4 border-amber-500/20 bg-amber-500/10">
@@ -171,8 +165,8 @@ export default function Dashboard() {
           </header>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-            <div className="p-6 text-white rounded-lg border border-white/10 bg-white/5 shadow-none">
-              <div className="mb-3 flex items-center gap-2 text-sm font-bold text-red-500 opacity-100">
+            <div className={cartao}>
+              <div className="mb-3 flex items-center gap-2 text-sm font-bold text-red-500">
                 <TrendingDown size={18} /> PREJUÍZO
               </div>
               <p className="text-3xl font-bold break-words md:text-4xl">{reais(dadosIA?.prejuizoEstimado ?? 0)}</p>
@@ -189,7 +183,7 @@ export default function Dashboard() {
                 {dadosIA?.errosEncontrados}
                 <ChevronDown className={`transition-transform ${painelAberto ? "rotate-180" : ""}`} />
               </span>
-              <span className="destaque mt-2 block text-xs font-semibold underline-offset-4 text-blue-400 no-underline">
+              <span className="mt-2 block text-xs font-semibold text-blue-400">
                 Clique para ver os erros e a correção
               </span>
             </button>
@@ -208,9 +202,7 @@ export default function Dashboard() {
               <div className={`${rotulo} text-orange-400`}>
                 <CircleAlert size={18} /> RISCO
               </div>
-              <p className="text-4xl font-bold">
-                {dadosIA?.nivelRisco}
-              </p>
+              <p className="text-4xl font-bold">{dadosIA?.nivelRisco}</p>
             </div>
           </div>
 
@@ -236,7 +228,7 @@ export default function Dashboard() {
         </div>
       </main>
 
-      {/* Painel lateral: erros e correção */}
+      {/* PAINEL LATERAL COM OS ERROS E A CORREÇÃO */}
       <aside
         className={`fixed top-0 right-0 z-50 flex h-full flex-col border-l shadow-2xl transition-all duration-500 border-white/10 bg-[#0a0f1a] ${painelAberto ? "w-[85%] translate-x-0 md:w-[40%] lg:w-1/3" : "w-0 translate-x-full"}`}
       >
@@ -271,7 +263,6 @@ export default function Dashboard() {
 
       {painelAberto && <div onClick={() => setPainelAberto(false)} className="fixed inset-0 z-40 bg-black/30 lg:hidden" />}
 
-      {/* Relatório em PDF */}
       {relatorioAberto && dadosIA && (
         <Relatorio dados={dadosIA} faturamento={faturamento} fechar={() => setRelatorioAberto(false)} />
       )}

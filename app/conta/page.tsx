@@ -1,12 +1,24 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, ReactNode, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, FileText, History, Lock, Mail, TrendingDown, User } from "lucide-react";
 import { cadastrar, entrar } from "../conta";
 import Logo from "../Logo";
 
+// CAMPOS QUE SÓ O CADASTRO TEM, ABRINDO E FECHANDO DESLIZANDO
+function Deslizar({ aberto, children }: { aberto: boolean; children: ReactNode }) {
+  return (
+    <div inert={!aberto} className={`grid transition-all duration-300 ease-out ${aberto ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+      <div className="-mx-1 overflow-hidden">
+        <div className="px-1 pb-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+// TELA DE LOGIN E CADASTRO
 const VANTAGENS = [
   { Icone: History, texto: "Histórico de todas as suas análises" },
   { Icone: TrendingDown, texto: "Prejuízo somado e minutos fora do ar" },
@@ -21,7 +33,6 @@ const FORCAS = [
   { nome: "Forte", cor: "bg-emerald-600" },
 ];
 
-// Um ponto para cada critério atendido
 function forcaDaSenha(senha: string) {
   if (senha.length < 6) return 0;
   const criterios = [senha.length >= 10, /[A-Z]/.test(senha) && /[a-z]/.test(senha), /\d/.test(senha), /[^\w\s]/.test(senha)];
@@ -30,7 +41,6 @@ function forcaDaSenha(senha: string) {
 
 const icone = "apagado pointer-events-none absolute top-1/2 left-3 -translate-y-1/2";
 
-// Login e cadastro na mesma tela
 export default function TelaConta() {
   const [cadastro, setCadastro] = useState(false);
   const [nome, setNome] = useState("");
@@ -48,6 +58,7 @@ export default function TelaConta() {
     setAviso("");
   }
 
+  // CRIA A CONTA OU FAZ O LOGIN
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (cadastro && senha !== repetida) return setAviso("As senhas não são iguais.");
@@ -66,15 +77,15 @@ export default function TelaConta() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      {/* Lado da marca */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0b1a3d] p-12 text-white lg:flex">
-        <div className="pointer-events-none absolute inset-0 bg-[url(/fundo-topo.svg)] bg-cover bg-bottom opacity-[0.12] brightness-0 invert" />
+      {/* LADO DA MARCA */}
+      <aside className="sticky top-0 hidden h-screen flex-col overflow-hidden bg-[#0b1a3d] p-12 text-white lg:flex">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-[url(/fundo-topo.svg)] bg-[length:100%_100%]" />
 
         <div className="relative">
           <Logo />
         </div>
 
-        <div className="relative">
+        <div className="relative my-auto">
           <h2 className="max-w-md text-4xl leading-tight font-bold tracking-tight">Cada minuto fora do ar tem um preço.</h2>
           <ul className="mt-8 space-y-4">
             {VANTAGENS.map(({ Icone, texto }) => (
@@ -87,62 +98,50 @@ export default function TelaConta() {
             ))}
           </ul>
         </div>
-
-        <div className="relative w-full max-w-sm rounded-xl bg-white p-5 text-stone-900 shadow-2xl">
-          <p className="text-xs font-bold tracking-wider text-stone-500 uppercase">Exemplo de histórico</p>
-          {[
-            ["checkout-api.log", "R$ 14.280,00"],
-            ["gateway-pix.log", "R$ 3.740,00"],
-          ].map(([arquivo, valor]) => (
-            <div key={arquivo} className="mt-3 flex justify-between border-t border-stone-200 pt-3 text-sm">
-              <span className="font-semibold">{arquivo}</span>
-              <span className="font-bold text-red-700">{valor}</span>
-            </div>
-          ))}
-        </div>
       </aside>
 
-      {/* Formulário */}
+      {/* FORMULÁRIO */}
       <main className="flex flex-col px-4 py-6 sm:px-10">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="link-menu flex items-center gap-2">
-            <ArrowLeft size={18} />
-            Voltar
-          </Link>
-        </div>
+        <Link href="/" className="link-menu flex w-fit items-center gap-2">
+          <ArrowLeft size={18} />
+          Voltar
+        </Link>
 
         <div className="m-auto w-full max-w-sm py-8">
           <div className="lg:hidden">
             <Logo />
           </div>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight">{cadastro ? "Crie sua conta" : "Bem-vindo de volta"}</h1>
-          <p className="apagado mt-2 text-sm">{cadastro ? "Leva menos de um minuto." : "Entre para ver o seu histórico."}</p>
+          <div key={String(cadastro)} className="aparecer">
+            <h1 className="mt-4 text-3xl font-bold tracking-tight">{cadastro ? "Crie sua conta" : "Bem-vindo de volta"}</h1>
+            <p className="apagado mt-2 text-sm">{cadastro ? "Leva menos de um minuto." : "Entre para ver o seu histórico."}</p>
+          </div>
 
-          <div className="mt-6 grid grid-cols-2 rounded-lg p-1 text-sm font-semibold bg-zinc-900">
+          <div className="relative mt-6 grid grid-cols-2 rounded-lg bg-zinc-900 p-1 text-sm font-semibold">
+            <span className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md bg-zinc-700 shadow-sm transition-transform duration-300 ease-out ${cadastro ? "translate-x-full" : ""}`} />
             {[false, true].map((aba) => (
               <button
                 key={String(aba)}
                 type="button"
                 onClick={() => trocarAba(aba)}
-                className={`cursor-pointer rounded-md py-2 ${cadastro === aba ? "shadow-sm bg-zinc-700" : "apagado"}`}
+                className={`relative cursor-pointer rounded-md py-2 transition-colors ${cadastro === aba ? "" : "apagado"}`}
               >
                 {aba ? "Criar conta" : "Entrar"}
               </button>
             ))}
           </div>
 
-          <form onSubmit={enviar} className="mt-6 space-y-4">
-            {cadastro && (
+          <form onSubmit={enviar} className="mt-6 flex flex-col">
+            <Deslizar aberto={cadastro}>
               <label className="block space-y-1.5 text-sm font-semibold">
                 <span>Nome</span>
                 <span className="relative block">
                   <User size={17} className={icone} />
-                  <input className="campo !pl-10" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={60} autoComplete="name" placeholder="Seu nome" />
+                  <input className="campo !pl-10" value={nome} onChange={(e) => setNome(e.target.value)} required={cadastro} maxLength={60} autoComplete="name" placeholder="Seu nome" />
                 </span>
               </label>
-            )}
+            </Deslizar>
 
-            <label className="block space-y-1.5 text-sm font-semibold">
+            <label className="mb-4 block space-y-1.5 text-sm font-semibold">
               <span>E-mail</span>
               <span className="relative block">
                 <Mail size={17} className={icone} />
@@ -150,7 +149,7 @@ export default function TelaConta() {
               </span>
             </label>
 
-            <label className="block space-y-1.5 text-sm font-semibold">
+            <label className="mb-4 block space-y-1.5 text-sm font-semibold">
               <span>Senha</span>
               <span className="relative block">
                 <Lock size={17} className={icone} />
@@ -170,10 +169,9 @@ export default function TelaConta() {
               </span>
             </label>
 
-            {cadastro && (
-              <>
+            <Deslizar aberto={cadastro}>
                 {senha && (
-                  <div>
+                  <div className="mb-4">
                     <div className="flex gap-1">
                       {[1, 2, 3, 4].map((n) => (
                         <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= forca ? FORCAS[forca].cor : "bg-zinc-800"}`} />
@@ -186,14 +184,13 @@ export default function TelaConta() {
                   <span>Repita a senha</span>
                   <span className="relative block">
                     <Lock size={17} className={icone} />
-                    <input className="campo !pl-10" type={mostrar ? "text" : "password"} value={repetida} onChange={(e) => setRepetida(e.target.value)} required autoComplete="new-password" />
+                    <input className="campo !pl-10" type={mostrar ? "text" : "password"} value={repetida} onChange={(e) => setRepetida(e.target.value)} required={cadastro} autoComplete="new-password" />
                   </span>
                 </label>
-              </>
-            )}
+            </Deslizar>
 
             {aviso && (
-              <p role="alert" className="rounded-lg border px-3 py-2 text-sm border-amber-500/20 bg-amber-500/10 text-amber-300">
+              <p role="alert" className="mb-4 rounded-lg border px-3 py-2 text-sm border-amber-500/20 bg-amber-500/10 text-amber-300">
                 {aviso}
               </p>
             )}

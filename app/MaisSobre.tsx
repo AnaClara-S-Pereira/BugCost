@@ -1,5 +1,6 @@
 import { Check, Code2, LineChart, Minus, Users } from "lucide-react";
 
+// TEXTOS DA COMPARAÇÃO, DO PÚBLICO E DAS DÚVIDAS
 const COMPARACAO = [
   { item: "Mostra o erro e a linha do código", comum: true },
   { item: "Explica o problema em português, sem precisar ser dev", comum: false },
@@ -50,15 +51,14 @@ const DUVIDAS = [
   },
 ];
 
-const titulo = "titulo-secao";
 const secao = "mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20";
 
-// Comparação, público e dúvidas
+// MOSTRA A COMPARAÇÃO, PARA QUEM É E AS PERGUNTAS FREQUENTES
 export default function MaisSobre() {
   return (
     <>
       <section className={secao}>
-        <h2 className={titulo}>O que muda na prática</h2>
+        <h2 className="titulo-secao">O que muda na prática</h2>
         <div className="cartao mt-8 overflow-hidden">
           <table className="w-full border-collapse text-sm sm:text-base">
             <thead>
@@ -87,7 +87,7 @@ export default function MaisSobre() {
 
       <div className="border-y border-blue-500/30 bg-[#0e1a38]">
         <section className={secao}>
-          <h2 className={titulo}>Para quem é</h2>
+          <h2 className="titulo-secao">Para quem é</h2>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {PUBLICO.map(({ Icone, quem, texto }) => (
               <div key={quem} className="rounded-2xl border border-blue-400/30 bg-[#14306b] p-7 shadow-xl shadow-black/40">
@@ -102,7 +102,7 @@ export default function MaisSobre() {
 
       <section id="duvidas" className={`${secao} grid gap-10 lg:grid-cols-[1fr_1.7fr]`}>
         <div>
-          <h2 className={titulo}>Perguntas frequentes</h2>
+          <h2 className="titulo-secao">Perguntas frequentes</h2>
           <p className="apagado mt-4 leading-relaxed">
             Não achou o que precisava? Escreva para{" "}
             <a href="mailto:pereira.anaclara1303@gmail.com" className="destaque font-semibold underline underline-offset-4">

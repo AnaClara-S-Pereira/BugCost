@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./estilos.css";
 
+// TÍTULO, ÍCONE E ESTRUTURA DE TODAS AS PÁGINAS
 export const metadata: Metadata = {
   title: "BugCost",
   description: "Traduza erros técnicos em prejuízo real",

@@ -7,6 +7,7 @@ import MaisSobre from "./MaisSobre";
 import LinkConta from "./LinkConta";
 import Logo from "./Logo";
 
+// TEXTOS DO MENU E DOS CARDS
 const MENU = [
   ["#painel", "Painel"],
   ["#como-funciona", "Como funciona"],
@@ -36,14 +37,13 @@ const BENEFICIOS = [
 ];
 
 const secao = "mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20";
-const titulo = "titulo-secao";
 const paragrafo = "apagado max-w-3xl text-sm leading-relaxed sm:text-base";
 const faixa = "border-y border-blue-500/30 bg-[#0e1a38]";
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-hidden font-sans antialiased selection:bg-[#1f4693] selection:text-white">
-      {/* Menu */}
+      {/* MENU DO TOPO */}
       <nav className="fixed top-0 left-0 z-50 w-full border-b backdrop-blur-xl border-zinc-700/50 bg-zinc-900/70">
         <div className="flex items-center justify-between px-4 py-4 sm:px-10">
           <Logo />
@@ -63,9 +63,9 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* Topo com vídeo de fundo */}
+      {/* CHAMADA PRINCIPAL COM VÍDEO DE FUNDO */}
       <header className="relative overflow-hidden border-b pt-28 pb-16 sm:pt-32 sm:pb-24 border-zinc-900">
-        <video autoPlay loop muted playsInline className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-20 block">
+        <video autoPlay loop muted playsInline className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-20">
           <source src="/header.mp4" type="video/mp4" />
         </video>
 
@@ -86,29 +86,28 @@ export default function LandingPage() {
       </header>
 
       <main>
+        {/* SEÇÕES QUE APRESENTAM A PLATAFORMA */}
         <Previa />
 
-        {/* Cards de benefícios */}
         <div className={faixa}>
           <section className={secao}>
-            <h2 className={titulo}>O que o BugCost faz por você</h2>
+            <h2 className="titulo-secao">O que o BugCost faz por você</h2>
             <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {BENEFICIOS.map(({ Icone, titulo, texto, exemplo }) => (
-              <div key={titulo} className="cartao flex flex-col p-6 sm:p-8 !shadow-none">
-                <Icone className="mb-5 h-12 w-12 rounded-xl bg-[#14306b] p-3 text-white" />
-                <h3 className="mb-3 text-lg font-bold sm:text-xl">{titulo}</h3>
-                <p className="apagado text-sm leading-relaxed sm:text-base">{texto}</p>
-                <p className="apagado mt-auto pt-5 font-mono text-[11px] font-semibold sm:text-xs">{exemplo}</p>
-              </div>
-            ))}
+              {BENEFICIOS.map(({ Icone, titulo, texto, exemplo }) => (
+                <div key={titulo} className="cartao flex flex-col p-6 sm:p-8 !shadow-none">
+                  <Icone className="mb-5 h-12 w-12 rounded-xl bg-[#14306b] p-3 text-white" />
+                  <h3 className="mb-3 text-lg font-bold sm:text-xl">{titulo}</h3>
+                  <p className="apagado text-sm leading-relaxed sm:text-base">{texto}</p>
+                  <p className="apagado mt-auto pt-5 font-mono text-[11px] font-semibold sm:text-xs">{exemplo}</p>
+                </div>
+              ))}
             </div>
           </section>
         </div>
 
-        {/* Como funciona, com exemplo */}
         <section id="como-funciona" className={`${secao} grid items-center gap-10 lg:grid-cols-2`}>
           <div className="space-y-4">
-            <h2 className={titulo}>Como funciona a plataforma?</h2>
+            <h2 className="titulo-secao">Como funciona a plataforma?</h2>
             <p className={paragrafo}>
               O BugCost cruza a taxa de erro e a duração da instabilidade com a receita estimada por minuto da sua operação. O resultado é um indicador claro para tomada de decisão técnica e executiva.
             </p>
@@ -136,11 +135,10 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Comparação com ferramenta comum */}
         <div className={faixa}>
           <section id="diferencial" className={secao}>
             <div className="space-y-4">
-              <h2 className={titulo}>Por que usar o BugCost?</h2>
+              <h2 className="titulo-secao">Por que usar o BugCost?</h2>
               <p className={paragrafo}>
                 Outras ferramentas mostram apenas erros em código que só desenvolvedores entendem. O BugCost vai além: traduzimos esses erros em reais para que todo mundo na empresa entenda a gravidade do problema.
               </p>
@@ -173,7 +171,7 @@ export default function LandingPage() {
         <MaisSobre />
       </main>
 
-      {/* Rodapé com a chamada final */}
+      {/* RODAPÉ COM A CHAMADA FINAL E OS CONTATOS */}
       <footer className="px-4 text-white sm:px-6 border-t border-zinc-800 bg-zinc-950">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col justify-between gap-6 border-b border-white/15 py-14 md:flex-row md:items-center">
