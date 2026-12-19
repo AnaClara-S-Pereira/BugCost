@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* Cores em hex: o gerador de PDF não lê as cores do Tailwind */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: #09090b;
+  color: #ffffff;
+}
+
+/* Peças usadas em várias telas */
+@layer components {
+  .cartao {
+    @apply rounded-xl border border-white/10 bg-white/5 shadow-none;
+  }
+
+  .apagado {
+    @apply text-zinc-400;
+  }
+
+  .destaque {
+    @apply text-blue-500;
+  }
+
+  .botao {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-60 bg-[#1f4693] hover:bg-[#2755b3];
+  }
+
+  .campo {
+    @apply w-full rounded-lg border px-3 py-3 text-sm focus:ring-2 focus:ring-[#14306b]/20 focus:outline-none border-zinc-800 bg-zinc-950/60 text-white placeholder:text-zinc-600 focus:border-blue-500;
+  }
+
+  .link-menu {
+    @apply text-sm font-medium transition-colors text-zinc-400 hover:text-white;
+  }
+}
+
+/* Título de seção com barra azul em cima, para marcar onde cada parte começa */
+@layer components {
+  .titulo-secao {
+    @apply text-3xl font-bold tracking-tight before:mb-5 before:block before:h-1.5 before:w-16 before:rounded-full before:bg-blue-500 before:content-[''] sm:text-4xl md:text-5xl;
+  }
+}
+
+/* As perguntas abrem e fecham deslizando */
+html {
+  interpolate-size: allow-keywords;
+}
+
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.35s ease,
+    content-visibility 0.35s allow-discrete;
+}
+
+details[open]::details-content {
+  height: auto;
+}

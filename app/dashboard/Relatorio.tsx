@@ -1,14 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, X } from "lucide-react";
+import { Analise, MINUTOS_MES, limparCodigo, reais } from "./tipos";
 
-// RELATÓRIO PARA VER NA TELA E BAIXAR EM PDF
-// OS ESTILOS FICAM EM style={{}} COM CORES HEX PORQUE O GERADOR DE PDF
-// NÃO ENTENDE AS CORES DO TAILWIND
+// Relatório para ver na tela e baixar em PDF
+// Estilos em style={{}} e cores hex: o gerador de PDF não lê as cores do Tailwind
 
 type Props = {
-  dados: any;
+  dados: Analise;
   faturamento: number;
   fechar: () => void;
 };
@@ -32,50 +32,69 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
   const [gerando, setGerando] = useState(false);
 
   const data = new Date().toLocaleDateString("pt-BR");
-  const valorMinuto = (faturamento / 43200).toFixed(2);
+  const valorMinuto = reais(faturamento / MINUTOS_MES);
 
-  const codigo = String(dados?.codigoSugestao || "").replace(/```\w*/g, "").trim();
+  const codigo = limparCodigo(dados?.codigoSugestao);
 
-  // GERA O PDF A PARTIR DA FOLHA BRANCA QUE APARECE NA TELA
+  // O PDF é uma cópia da folha branca
   async function baixarPdf() {
     if (!folhaRef.current) return;
     setGerando(true);
 
-    const html2pdf = (await import("html2pdf.js")).default;
-
-    const opcoes: any = {
+    const opcoes = {
       margin: 10,
       filename: "relatorio-bugcost.pdf",
-      image: { type: "jpeg", quality: 0.98 },
+      image: { type: "jpeg" as const, quality: 0.98 },
       html2canvas: { scale: 2, scrollY: 0 },
-      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" as const },
       pagebreak: { mode: ["css", "legacy"], avoid: ".evitar-quebra" },
     };
 
-    await html2pdf().set(opcoes).from(folhaRef.current).save();
-
-    setGerando(false);
+    try {
+      const html2pdf = (await import("html2pdf.js")).default;
+      await html2pdf().set(opcoes).from(folhaRef.current).save();
+    } catch (error) {
+      console.error(error);
+      alert("Não foi possível gerar o PDF.");
+    } finally {
+      setGerando(false);
+    }
   }
 
+  // Esc fecha a tela e a página de trás não rola
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") fechar();
+    };
+    window.addEventListener("keydown", tecla);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", tecla);
+      document.body.style.overflow = "";
+    };
+  }, [fechar]);
+
   return (
-    <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col">
-      {/* BARRA DE CIMA COM O BOTÃO DE BAIXAR (NÃO ENTRA NO PDF) */}
-      <div className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-white/10 bg-zinc-950">
-        <h2 className="font-bold text-white">Pré-visualização do relatório</h2>
+    <div className="fixed inset-0 z-[60] flex flex-col bg-black/90">
+      {/* Barra de cima, fica fora do PDF */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-3 border-b shadow-sm border-white/10 bg-zinc-950">
+        <h2 className="font-bold">Pré-visualização do relatório</h2>
         <div className="flex items-center gap-3">
           <button
-            onClick={baixarPdf}
-            disabled={gerando}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer transition-colors"
-          >
-            <Download size={16} />
-            {gerando ? "Gerando..." : "Baixar PDF"}
+              onClick={baixarPdf}
+              disabled={gerando}
+              className="botao"
+            >
+              <Download size={16} />
+              {gerando ? "Gerando..." : "Baixar PDF"}
           </button>
-          <X onClick={fechar} className="cursor-pointer text-zinc-400 hover:text-white" />
+          <button onClick={fechar} aria-label="Fechar" className="link-menu p-1 cursor-pointer">
+            <X />
+          </button>
         </div>
       </div>
 
-      {/* FOLHA BRANCA DO RELATÓRIO: TUDO QUE ESTÁ AQUI VAI PARA O PDF */}
+      {/* Folha do relatório: o que está aqui vai para o PDF */}
       <div className="flex-1 overflow-auto p-4 sm:p-8">
         <div
           ref={folhaRef}
@@ -101,6 +120,7 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="BugCost" style={{ height: 36 }} />
               <span style={{ fontSize: 22, fontWeight: 700 }}>
                 Bug<span style={{ color: azul }}>Cost</span>
@@ -113,6 +133,12 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
               <div>Gerado em {data}</div>
             </div>
           </div>
+
+          {dados.simulado && (
+            <div style={{ background: "#fffbeb", border: "1px solid #fde68a", padding: "10px 14px", marginBottom: 16, fontWeight: 700 }}>
+              DADOS SIMULADOS: a análise falhou e este relatório é apenas um exemplo.
+            </div>
+          )}
 
           <div
             className="evitar-quebra"
@@ -128,7 +154,7 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
               Prejuízo estimado
             </div>
             <div style={{ color: vermelho, fontSize: 38, fontWeight: 700 }}>
-              R$ {dados?.prejuizoEstimado}
+              {reais(dados.prejuizoEstimado)}
             </div>
           </div>
 
@@ -137,7 +163,7 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
               ["Fora do ar", `${dados?.downtimeMinutos ?? "-"} min`],
               ["Erros encontrados", dados?.errosEncontrados],
               ["Nível de risco", dados?.nivelRisco],
-              ["Valor por minuto", `R$ ${valorMinuto}`],
+              ["Valor por minuto", valorMinuto],
             ].map(([nome, valor]) => (
               <div
                 key={String(nome)}
@@ -158,8 +184,8 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
             <h3 style={titulo}>Impacto no negócio</h3>
             <p style={{ margin: 0 }}>{dados?.impactoDireto}</p>
             <p style={{ margin: "8px 0 0", color: cinza, fontSize: 12 }}>
-              Cálculo: faturamento mensal de R$ {faturamento.toLocaleString("pt-BR")} ÷ 43.200
-              minutos = R$ {valorMinuto} por minuto, multiplicado por {dados?.downtimeMinutos ?? 0}{" "}
+              Cálculo: faturamento mensal de {reais(faturamento)} ÷ 43.200
+              minutos = {valorMinuto} por minuto, multiplicado por {dados?.downtimeMinutos ?? 0}{" "}
               minutos fora do ar.
             </p>
           </div>

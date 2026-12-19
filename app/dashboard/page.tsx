@@ -1,33 +1,56 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import Image from "next/image";
-import Relatorio from "./Relatorio";
 import {
   AlertTriangle,
-  TrendingDown,
-  Loader2,
+  ArrowLeft,
+  Check,
   ChevronDown,
   CircleAlert,
-  ArrowLeft,
   Clock,
+  Copy,
   FileText,
+  Loader2,
+  TrendingDown,
   X,
 } from "lucide-react";
+import Relatorio from "./Relatorio";
+import LinkConta from "../LinkConta";
+import { chaveDoLog, contaAtual, salvarAnalise } from "../conta";
+import { Analise, MINUTOS_MES, limparCodigo, reais } from "./tipos";
+import Logo from "../Logo";
+
+const cartao = "cartao p-6 rounded-lg";
+const rotulo = "apagado mb-3 flex items-center gap-2 text-sm font-bold";
+const tituloTexto = "mb-4 text-sm font-bold italic text-blue-400";
+const texto = "text-base leading-relaxed text-zinc-300";
 
 export default function Dashboard() {
-  const [dadosIA, setDadosIA] = useState<any>(null);
+  const [dadosIA, setDadosIA] = useState<Analise | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [painelAberto, setPainelAberto] = useState(false);
   const [relatorioAberto, setRelatorioAberto] = useState(false);
+  const [copiado, setCopiado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [faturamento, setFaturamento] = useState(0);
 
-  // PEGA O LOG E O FATURAMENTO SALVOS, MANDA PARA A API E GUARDA A RESPOSTA
-  // SE A API FALHAR, MOSTRA UM RESULTADO DE EXEMPLO COM UM AVISO
+  // Envia o log salvo para a API
+  // Se a API falhar, mostra um exemplo com aviso
   useEffect(() => {
     async function analisarDados() {
+      // O perfil usa este endereço no botão de voltar
+      sessionStorage.setItem("bugcostPainel", "/dashboard" + window.location.search);
+
+      // Análise aberta pelo histórico do perfil: não chama a API de novo
+      const id = new URLSearchParams(window.location.search).get("salva");
+      const salva = contaAtual()?.analises.find((a) => a.id === id);
+      if (salva) {
+        setFaturamento(salva.faturamento);
+        setDadosIA(salva.dados);
+        setCarregando(false);
+        return;
+      }
+
       const log = localStorage.getItem("BugcostLogTexto");
       const valorSalvo = localStorage.getItem("bugcostFaturamento");
 
@@ -36,6 +59,35 @@ export default function Dashboard() {
         return;
       }
       setFaturamento(parseFloat(valorSalvo) || 0);
+
+      // Entra no histórico de quem está logado
+      async function guardarNoHistorico(dados: Analise) {
+        if (!contaAtual()) return;
+        try {
+          salvarAnalise({
+            id: analiseId || crypto.randomUUID(),
+            chave: await chaveDoLog(log!),
+            data: new Date().toISOString(),
+            arquivo: localStorage.getItem("bugcostArquivo") || "log",
+            faturamento: parseFloat(valorSalvo!) || 0,
+            dados,
+          });
+          sessionStorage.setItem("bugcostResultado", JSON.stringify({ id: analiseId, dados, salvo: true }));
+        } catch (error) {
+          console.error("Histórico não salvo:", error);
+        }
+      }
+
+      // Voltando para a mesma análise: mostra o resultado guardado, sem chamar a IA
+      const analiseId = localStorage.getItem("bugcostAnaliseId");
+      const guardado = JSON.parse(sessionStorage.getItem("bugcostResultado") || "null");
+      if (analiseId && guardado?.id === analiseId) {
+        setDadosIA(guardado.dados);
+        setCarregando(false);
+        // Análise feita antes de entrar na conta
+        if (!guardado.salvo) await guardarNoHistorico(guardado.dados);
+        return;
+      }
 
       try {
         const resposta = await fetch("/api/analisar", {
@@ -47,22 +99,20 @@ export default function Dashboard() {
         if (!resposta.ok) throw new Error("Erro");
 
         setDadosIA(resultado);
+        sessionStorage.setItem("bugcostResultado", JSON.stringify({ id: analiseId, dados: resultado }));
+        await guardarNoHistorico(resultado);
       } catch {
         setErro("AVISO: A API ESTÁ EM REPOUSO, MOSTRANDO DADOS SIMULADOS.");
         setDadosIA({
-          prejuizoEstimado: "250,00",
+          simulado: true,
+          downtimeMinutos: 15,
+          prejuizoEstimado: ((15 * (parseFloat(valorSalvo) || 0)) / MINUTOS_MES).toFixed(2),
           errosEncontrados: 3,
           nivelRisco: "Alto",
           impactoDireto: "Instabilidade no Checkout",
-          explicacao:
-            "Simulação: detectados múltiplos timeouts na camada de banco de dados.",
-          listaDeErros: [
-            "Erro na sintaxe",
-            "Código duplicado",
-            "Chave faltando",
-          ],
-          codigoSugestao:
-            "// CORREÇÃO DE TIMEOUT\nconst db = await connect({ timeout: 5000 });",
+          explicacao: "Simulação: detectados múltiplos timeouts na camada de banco de dados.",
+          listaDeErros: ["Erro na sintaxe", "Código duplicado", "Chave faltando"],
+          codigoSugestao: "// CORREÇÃO DE TIMEOUT\nconst db = await connect({ timeout: 5000 });",
         });
       } finally {
         setCarregando(false);
@@ -71,212 +121,159 @@ export default function Dashboard() {
     analisarDados();
   }, []);
 
-  // TELA DE CARREGAMENTO ENQUANTO A IA ANALISA O LOG
+  async function copiarCodigo() {
+    await navigator.clipboard.writeText(limparCodigo(dadosIA?.codigoSugestao));
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
+  }
+
+  // Carregando enquanto a IA analisa
   if (carregando) {
     return (
-      <div className="min-h-screen bg-zinc-950 flex flex-col items-center select-all justify-center text-white">
-        <Loader2 className="animate-spin size-12 text-blue-500 mb-4" />
-        <p className="tracking-widest font-bold">AGUARDE...</p>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#040a1c]">
+        <Loader2 className="destaque mb-4 size-12 animate-spin" />
+        <p className="font-bold tracking-widest">AGUARDE...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-zinc-950 text-white overflow-x-hidden relative font-sans">
-      {/* CONTEÚDO PRINCIPAL: AVISO DE ERRO, TOPO, CARDS DE RESULTADO E RESUMOS */}
-      <main
-        className={`transition-all duration-500 p-4 md:p-8 w-full ${painelAberto ? "lg:mr-[33%]" : ""}`}
-      >
+    <div className="relative flex min-h-screen overflow-x-hidden font-sans bg-zinc-950">
+      {/* Conteúdo principal */}
+      <main className={`w-full p-4 transition-all duration-500 md:p-8 ${painelAberto ? "lg:mr-[33%]" : ""}`}>
         {erro && (
-          <div className="max-w-6xl mx-auto mb-6 bg-amber-500/10 border border-amber-500/20 p-4 rounded-lg flex items-center justify-between gap-4">
-            <p className="text-[10px] md:text-xs text-amber-200 font-semibold">{erro}</p>
-            <button
-              onClick={() => setErro(null)}
-              className="text-xs bg-amber-500/20 px-3 py-1 rounded-lg font-bold"
-            >
+          <div className="mx-auto mb-6 flex max-w-6xl items-center justify-between gap-4 rounded-lg border p-4 border-amber-500/20 bg-amber-500/10">
+            <p className="text-xs font-semibold text-amber-200">{erro}</p>
+            <button onClick={() => setErro(null)} className="cursor-pointer rounded-lg bg-amber-500/20 px-3 py-1 text-xs font-bold">
               OK
             </button>
           </div>
         )}
 
-        <div className="max-w-6xl mx-auto space-y-6">
-          <header className="flex justify-between items-center border-b border-white/10 pb-6">
-            <h1 className="flex items-center gap-2 text-xl md:text-2xl font-bold italic">
-              <Image src="/logo.png" alt="BugCost" width={32} height={32} className="h-8 w-auto rounded-md" />
-              <span>
-                BUG <span className="text-blue-500">COST</span>
-              </span>
-            </h1>
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => setRelatorioAberto(true)}
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer transition-colors"
-              >
+        <div className="mx-auto max-w-6xl space-y-4">
+          <header className="flex items-center justify-between border-b pb-6 border-white/10">
+            <Logo />
+            <div className="flex items-center gap-3 sm:gap-4">
+              <button onClick={() => setRelatorioAberto(true)} className="botao">
                 <FileText size={16} />
-                Ver relatório
+                <span className="hidden sm:inline">Ver relatório</span>
               </button>
-              <ArrowLeft
+              <button
                 onClick={() => (window.location.href = "/enviar")}
-                className="cursor-pointer text-zinc-400 hover:text-white"
-              />
+                aria-label="Analisar outro log"
+                title="Analisar outro log"
+                className="link-menu cursor-pointer p-1"
+              >
+                <ArrowLeft />
+              </button>
+              <LinkConta />
             </div>
           </header>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white/5 border border-white/10 p-6 rounded-lg hover:border-white/20 hover:bg-white/[0.07] transition-all duration-300">
-              <div className="flex items-center gap-2 text-red-500 mb-2 font-bold text-sm">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+            <div className="p-6 text-white rounded-lg border border-white/10 bg-white/5 shadow-none">
+              <div className="mb-3 flex items-center gap-2 text-sm font-bold text-red-500 opacity-100">
                 <TrendingDown size={18} /> PREJUÍZO
               </div>
-              <p className="text-3xl md:text-4xl font-bold">
-                R${dadosIA?.prejuizoEstimado}
-              </p>
+              <p className="text-3xl font-bold break-words md:text-4xl">{reais(dadosIA?.prejuizoEstimado ?? 0)}</p>
             </div>
 
-            <div
+            <button
               onClick={() => setPainelAberto(!painelAberto)}
-              className="bg-white/5 border border-blue-500/40 p-6 rounded-lg hover:border-blue-400 hover:bg-white/[0.07] transition-all duration-300 cursor-pointer"
+              className={`${cartao} cursor-pointer text-left border-blue-500/40 hover:border-blue-400`}
             >
-              <div className="flex items-center gap-2 text-amber-400 mb-2 font-bold text-sm">
+              <span className={`${rotulo} text-amber-400`}>
                 <AlertTriangle size={18} /> ERROS
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-3xl md:text-4xl font-bold">
-                  {dadosIA?.errosEncontrados}
-                </span>
-                <ChevronDown
-                  className={`transition-transform ${painelAberto ? "rotate-180" : ""}`}
-                />
-              </div>
-              <p className="mt-2 text-xs text-blue-400 font-medium animate-pulse">
+              </span>
+              <span className="flex items-center gap-2 text-4xl font-bold">
+                {dadosIA?.errosEncontrados}
+                <ChevronDown className={`transition-transform ${painelAberto ? "rotate-180" : ""}`} />
+              </span>
+              <span className="destaque mt-2 block text-xs font-semibold underline-offset-4 text-blue-400 no-underline">
                 Clique para ver os erros e a correção
-              </p>
-            </div>
+              </span>
+            </button>
 
-            <div className="bg-white/5 border border-white/10 p-6 rounded-lg hover:border-white/20 hover:bg-white/[0.07] transition-all duration-300">
-              <div className="flex items-center gap-2 text-sky-400 mb-2 font-bold text-sm">
+            <div className={cartao}>
+              <div className={`${rotulo} text-sky-400`}>
                 <Clock size={18} /> FORA DO AR
               </div>
-              <p className="text-3xl md:text-4xl font-bold">
+              <p className="text-4xl font-bold">
                 {dadosIA?.downtimeMinutos ?? "-"}
-                <span className="text-base text-zinc-400 font-medium"> min</span>
+                <span className="apagado text-base font-medium"> min</span>
               </p>
             </div>
 
-            <div className="bg-white/5 border border-white/10 p-6 rounded-lg hover:border-white/20 hover:bg-white/[0.07] transition-all duration-300">
-              <div className="flex items-center gap-2 text-orange-400 mb-2 font-bold text-sm">
+            <div className={cartao}>
+              <div className={`${rotulo} text-orange-400`}>
                 <CircleAlert size={18} /> RISCO
               </div>
-              <p className="text-3xl md:text-4xl font-bold">
+              <p className="text-4xl font-bold">
                 {dadosIA?.nivelRisco}
               </p>
             </div>
           </div>
 
-          <div className="bg-white/5 border border-white/10 p-6 rounded-lg hover:border-white/20 hover:bg-white/[0.07] transition-all duration-300">
-            <h2 className="text-blue-400 mb-4 italic font-bold text-sm">
-              RESUMO DOS ERROS:
-            </h2>
-            <p className="text-zinc-300 text-sm md:text-base leading-relaxed">
-              {dadosIA?.explicacao}
-            </p>
+          <div className={cartao}>
+            <h2 className={tituloTexto}>RESUMO DOS ERROS:</h2>
+            <p className={texto}>{dadosIA?.explicacao}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white/5 border border-white/10 p-6 rounded-lg hover:border-white/20 hover:bg-white/[0.07] transition-all duration-300">
-              <h2 className="text-blue-400 mb-4 italic font-bold text-sm">
-                IMPACTO NO NEGÓCIO:
-              </h2>
-              <p className="text-zinc-300 text-sm md:text-base leading-relaxed">
-                {dadosIA?.impactoDireto}
-              </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className={cartao}>
+              <h2 className={tituloTexto}>IMPACTO NO NEGÓCIO:</h2>
+              <p className={texto}>{dadosIA?.impactoDireto}</p>
             </div>
 
-            <div className="bg-white/5 border border-white/10 p-6 rounded-lg hover:border-white/20 hover:bg-white/[0.07] transition-all duration-300">
-              <h2 className="text-blue-400 mb-4 italic font-bold text-sm">
-                COMO O PREJUÍZO FOI CALCULADO:
-              </h2>
-              <p className="text-zinc-300 text-sm md:text-base leading-relaxed">
-                Faturamento de R$ {faturamento.toLocaleString("pt-BR")} por mês,
-                ou seja, R$ {(faturamento / 43200).toFixed(2)} por minuto.
-                Multiplicado por {dadosIA?.downtimeMinutos ?? 0} minutos fora do
-                ar.
+            <div className={cartao}>
+              <h2 className={tituloTexto}>COMO O PREJUÍZO FOI CALCULADO:</h2>
+              <p className={texto}>
+                Faturamento de {reais(faturamento)} por mês, ou seja, {reais(faturamento / MINUTOS_MES)} por minuto.
+                Multiplicado por {dadosIA?.downtimeMinutos ?? 0} minutos fora do ar.
               </p>
             </div>
           </div>
-
         </div>
       </main>
 
-      {/* PAINEL LATERAL COM A LISTA DE ERROS E O CÓDIGO DE CORREÇÃO */}
+      {/* Painel lateral: erros e correção */}
       <aside
-        className={`fixed top-0 right-0 h-full bg-[#0a0f1a] border-l border-white/10 flex flex-col z-50 transition-all duration-500 ${painelAberto ? "translate-x-0 w-[85%] md:w-[40%] lg:w-1/3" : "translate-x-full w-0"}`}
+        className={`fixed top-0 right-0 z-50 flex h-full flex-col border-l shadow-2xl transition-all duration-500 border-white/10 bg-[#0a0f1a] ${painelAberto ? "w-[85%] translate-x-0 md:w-[40%] lg:w-1/3" : "w-0 translate-x-full"}`}
       >
-        <div className="p-6 border-b border-white/5 flex justify-between items-center">
-          <h3 className="font-bold uppercase tracking-wider text-sm">ANÁLISE</h3>
-          <X
-            onClick={() => setPainelAberto(false)}
-            className="cursor-pointer text-zinc-400 hover:text-white"
-            size={20}
-          />
+        <div className="flex items-center justify-between border-b p-6 border-white/5">
+          <h3 className="text-sm font-bold tracking-wider uppercase">ANÁLISE</h3>
+          <button onClick={() => setPainelAberto(false)} aria-label="Fechar" className="link-menu cursor-pointer">
+            <X size={20} />
+          </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-2 bg-[#0d1321]">
-          {dadosIA?.listaDeErros?.map((erro: string, i: number) => (
-            <div
-              key={i}
-              className="flex gap-3 p-3 rounded-lg bg-white/[0.02] text-[12px] font-mono text-zinc-400"
-            >
-              <span className="text-zinc-600 font-bold">{i + 1}.</span> {erro}
+        <div className="flex-1 space-y-2 overflow-y-auto p-4 bg-[#0d1321]">
+          {dadosIA?.listaDeErros?.map((item, i) => (
+            <div key={i} className="apagado flex gap-3 rounded-lg border p-3 font-mono text-xs border-transparent bg-white/[0.02]">
+              <span className="font-bold text-zinc-600">{i + 1}.</span> {item}
             </div>
           ))}
         </div>
 
-        <div className="h-3/6 border-t border-white/10 bg-[#05070a] p-4 overflow-auto">
-          <span className="text-[10px] text-green-500 font-bold uppercase block mb-2">
-            CORREÇÃO
-          </span>
-
-          <div className="text-xs text-zinc-300 space-y-3 leading-relaxed">
-            <ReactMarkdown
-              components={{
-                strong: ({ children }: { children?: React.ReactNode }) => (
-                  <strong className="font-bold text-white block mt-3 mb-1 text-xs uppercase">
-                    {children}
-                  </strong>
-                ),
-                p: ({ children }: { children?: React.ReactNode }) => (
-                  <p className="text-xs text-zinc-300 my-1">{children}</p>
-                ),
-                code: ({ children }: { children?: React.ReactNode }) => (
-                  <code className="bg-zinc-950 border border-zinc-800 text-blue-300 font-mono text-[11px] p-2 rounded-lg block overflow-x-auto my-2">
-                    {children}
-                  </code>
-                ),
-                li: ({ children }: { children?: React.ReactNode }) => (
-                  <li className="ml-4 list-disc text-xs text-zinc-300 my-0.5">{children}</li>
-                ),
-              }}
-            >
-              {dadosIA?.codigoSugestao}
-            </ReactMarkdown>
+        <div className="h-3/6 overflow-auto border-t p-4 border-white/10 bg-[#05070a]">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase text-green-500">CORREÇÃO</span>
+            <button onClick={copiarCodigo} className="link-menu flex cursor-pointer items-center gap-1 !text-xs">
+              {copiado ? <Check size={13} /> : <Copy size={13} />}
+              {copiado ? "Copiado" : "Copiar"}
+            </button>
           </div>
+          <pre className="rounded-lg p-3 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap border border-zinc-800 bg-zinc-950 text-blue-300">
+            {limparCodigo(dadosIA?.codigoSugestao)}
+          </pre>
         </div>
       </aside>
 
-      {painelAberto && (
-        <div
-          onClick={() => setPainelAberto(false)}
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-        />
-      )}
+      {painelAberto && <div onClick={() => setPainelAberto(false)} className="fixed inset-0 z-40 bg-black/30 lg:hidden" />}
 
-      {/* TELA DO RELATÓRIO PARA VER E BAIXAR EM PDF */}
-      {relatorioAberto && (
-        <Relatorio
-          dados={dadosIA}
-          faturamento={faturamento}
-          fechar={() => setRelatorioAberto(false)}
-        />
+      {/* Relatório em PDF */}
+      {relatorioAberto && dadosIA && (
+        <Relatorio dados={dadosIA} faturamento={faturamento} fechar={() => setRelatorioAberto(false)} />
       )}
     </div>
   );

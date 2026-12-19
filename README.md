@@ -5,6 +5,8 @@
 
 > Traduzindo falhas técnicas e instabilidades em impacto financeiro real para o seu negócio.
 
+![Dashboard do BugCost](public/previa/painel.jpg)
+
 ---
 
 ## Sobre o projeto
@@ -34,12 +36,21 @@ prejuízo = (faturamento mensal ÷ 43.200) × minutos fora do ar
 
 ## Funcionalidades
 
-- **Página inicial:** apresenta o produto e leva direto para a análise.
-- **Envio do log:** formulário com faturamento e upload do arquivo. O faturamento digitado fica salvo para a próxima análise.
+- **Página inicial:** apresenta o produto com imagens das telas, comparação com a leitura manual do log, para quem é e perguntas frequentes.
+- **Envio do log:** formulário com faturamento e upload do arquivo (clicando ou arrastando). O faturamento digitado fica salvo para a próxima análise, e há um log de exemplo para testar.
 - **Dashboard:** mostra prejuízo, quantidade de erros, tempo fora do ar, nível de risco, resumo e impacto no negócio.
-- **Painel de erros:** lista os erros encontrados e o código de correção sugerido.
+- **Painel de erros:** lista os erros encontrados e o código de correção sugerido, com botão para copiar.
 - **Relatório em PDF:** tem pré-visualização na tela e pode ser baixado para enviar a gestores.
-- **API com plano reserva:** se um modelo de IA estiver indisponível ou com limite de uso, a API tenta o próximo da lista.
+- **Conta:** cadastro e login.
+- **Perfil:** foto e dados da pessoa, totais das análises, histórico (dá para reabrir ou apagar cada uma), troca de senha e exclusão da conta.
+- **API com plano reserva:** se um modelo de IA estiver indisponível ou com limite de uso, a API tenta o próximo da lista. Se nenhum responder, o dashboard mostra um exemplo com o aviso de **dados simulados**, que não entra no histórico.
+
+## Onde os dados ficam
+
+- Não há banco de dados: contas e histórico ficam no `localStorage`, então valem somente no navegador em que foram criados.
+- A senha não é guardada em texto puro (SHA-256 com sal). É um login local, sem a segurança de um servidor.
+- O conteúdo do log é enviado para a Mistral AI fazer a análise. Evite enviar logs com senhas, tokens ou dados pessoais.
+- No histórico, o mesmo log conta uma vez só: a análise mais recente substitui a anterior. São guardadas as 200 mais recentes.
 
 ## Tecnologias
 
@@ -48,15 +59,14 @@ prejuízo = (faturamento mensal ÷ 43.200) × minutos fora do ar
 - **Estilo:** Tailwind CSS 4
 - **IA:** Mistral AI (`@mistralai/mistralai`)
 - **Ícones:** Lucide React
-- **Código sugerido:** React Markdown
 - **Relatório em PDF:** html2pdf.js
 
 ## Como rodar localmente
 
 ### Pré-requisitos
 
-- Node.js 20 ou superior
-- NPM, Yarn ou PNPM
+- Node.js 20.9 ou superior
+- NPM
 - Uma chave de API da [Mistral AI](https://console.mistral.ai/)
 
 ### Passo a passo
@@ -93,3 +103,18 @@ npm run dev
 - `npm run build`: gera a versão de produção
 - `npm run start`: roda a versão de produção
 - `npm run lint`: verifica o código com o ESLint
+
+## Estrutura
+
+```text
+app/
+  page.tsx        página inicial
+  enviar/         envio do log
+  dashboard/      resultado e relatório em PDF
+  conta/          cadastro e login
+  perfil/         perfil e histórico
+  api/analisar/   chamada da IA e cálculo do prejuízo
+  conta.ts        contas e histórico no navegador
+  estilos.css     estilos compartilhados
+public/           imagens e vídeos
+```

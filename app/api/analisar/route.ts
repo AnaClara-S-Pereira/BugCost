@@ -3,7 +3,7 @@ import { Mistral } from "@mistralai/mistralai";
 
 const client = new Mistral({ apiKey: process.env.MISTRAL_API_KEY || "" });
 
-// MODELOS DE IA: SE UM DER ERRO (EX: LIMITE DE USO), TENTA O PRÓXIMO DA LISTA
+// Se um modelo falhar (ex: limite de uso), tenta o próximo
 const MODELOS = [
   "mistral-small-latest",
   "ministral-8b-latest",
@@ -27,13 +27,19 @@ Formato:
  "impactoDireto": "Impacto no negócio"
 }`;
 
-// GARANTE QUE O VALOR SEJA TEXTO E TIRA OS ASTERISCOS QUE A IA COLOCA
+// Converte para texto e tira os asteriscos de markdown
 function limparTexto(valor: unknown) {
   const texto = typeof valor === "string" ? valor : JSON.stringify(valor ?? "");
   return texto.replace(/\*/g, "");
 }
 
-// ENVIA O LOG PARA A IA E DEVOLVE O JSON DA ANÁLISE
+// No código só sai o negrito: o asterisco sozinho faz parte da sintaxe
+function limparNegrito(valor: unknown) {
+  const texto = typeof valor === "string" ? valor : JSON.stringify(valor ?? "");
+  return texto.replace(/\*\*(\S[^*\n]*?)\*\*/g, "$1");
+}
+
+// Envia o log para a IA e devolve o JSON da análise
 async function chamarIA(logTexto: string) {
   for (const model of MODELOS) {
     try {
@@ -50,13 +56,13 @@ async function chamarIA(logTexto: string) {
       const conteudo = resposta.choices?.[0]?.message?.content;
       return JSON.parse(typeof conteudo === "string" ? conteudo : "{}");
     } catch (error) {
-      console.error(`Modelo ${model} falhou:`, error);
+      console.warn(`Modelo ${model} falhou, tentando o próximo:`, (error as Error).message.split("\n")[0]);
     }
   }
   throw new Error("Todos os modelos falharam");
 }
 
-// ROTA /api/analisar: RECEBE O LOG E O FATURAMENTO, CALCULA O PREJUÍZO E RESPONDE
+// Recebe o log e o faturamento e calcula o prejuízo
 export async function POST(request: Request) {
   try {
     const { logTexto, faturamento } = await request.json();
@@ -65,7 +71,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Log vazio" }, { status: 400 });
     }
 
-    // Faturamento mensal / 43.200 minutos por mês (30 dias * 24h * 60min)
+    // 43.200 = minutos em um mês de 30 dias
     const valorMinuto = (parseFloat(faturamento) || 0) / 43200;
 
     const dadosIA = await chamarIA(logTexto);
@@ -76,7 +82,13 @@ export async function POST(request: Request) {
       ...dadosIA,
       explicacao: limparTexto(dadosIA.explicacao),
       impactoDireto: limparTexto(dadosIA.impactoDireto),
-      codigoSugestao: limparTexto(dadosIA.codigoSugestao),
+      codigoSugestao: limparNegrito(dadosIA.codigoSugestao),
+      // A tela quebra se a lista vier em outro formato
+      listaDeErros: Array.isArray(dadosIA.listaDeErros)
+        ? dadosIA.listaDeErros.map((erro: unknown) =>
+            typeof erro === "string" ? erro : JSON.stringify(erro)
+          )
+        : [],
       prejuizoEstimado: prejuizoFinal,
     });
   } catch (error) {
