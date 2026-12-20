@@ -46,7 +46,7 @@ export default function LandingPage() {
       {/* MENU DO TOPO */}
       <nav className="fixed top-0 left-0 z-50 w-full border-b backdrop-blur-xl border-zinc-700/50 bg-zinc-900/70">
         <div className="flex items-center justify-between px-4 py-4 sm:px-10">
-          <Logo />
+          <Logo compacto />
 
           <div className="flex items-center gap-3 sm:gap-6">
             {MENU.map(([destino, nome]) => (

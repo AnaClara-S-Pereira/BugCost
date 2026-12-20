@@ -122,12 +122,12 @@ export default function Perfil() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {numeros.map(({ nome, valor, Icone }) => (
-          <div key={nome} className="cartao p-5">
+          <div key={nome} className="cartao p-4 sm:p-5">
             <p className="apagado flex items-center gap-2 text-sm">
               <Icone size={17} className="destaque" />
               {nome}
             </p>
-            <p className="mt-2 text-2xl font-bold break-words">{valor}</p>
+            <p className="mt-2 text-xl font-bold break-words sm:text-2xl">{valor}</p>
           </div>
         ))}
       </div>

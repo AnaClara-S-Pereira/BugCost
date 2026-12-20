@@ -12,6 +12,12 @@ type Props = {
   fechar: () => void;
 };
 
+// ESCALA QUE FAZ A FOLHA DE 780 PX CABER NA LARGURA DA TELA
+function escalaDaFolha() {
+  const margem = window.innerWidth >= 640 ? 64 : 16;
+  return Math.min(1, (window.innerWidth - margem) / 780);
+}
+
 const azul = "#1f4693";
 const vermelho = "#dc2626";
 const cinza = "#52525b";
@@ -29,6 +35,7 @@ const titulo = {
 export default function Relatorio({ dados, faturamento, fechar }: Props) {
   const folhaRef = useRef<HTMLDivElement>(null);
   const [gerando, setGerando] = useState(false);
+  const [escala, setEscala] = useState(escalaDaFolha);
 
   const data = new Date().toLocaleDateString("pt-BR");
   const valorMinuto = reais(faturamento / MINUTOS_MES);
@@ -61,6 +68,12 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
   }
 
   useEffect(() => {
+    const ajustar = () => setEscala(escalaDaFolha());
+    window.addEventListener("resize", ajustar);
+    return () => window.removeEventListener("resize", ajustar);
+  }, []);
+
+  useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") fechar();
     };
@@ -73,7 +86,7 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
   }, [fechar]);
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-black/90">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-3 border-b shadow-sm border-white/10 bg-zinc-950">
         <h2 className="font-bold">Pré-visualização do relatório</h2>
         <div className="flex items-center gap-3">
@@ -88,143 +101,145 @@ export default function Relatorio({ dados, faturamento, fechar }: Props) {
       </div>
 
       {/* CONTEÚDO DO RELATÓRIO */}
-      <div className="flex-1 overflow-auto p-4 sm:p-8">
-        <div
-          ref={folhaRef}
-          style={{
-            width: 780,
-            margin: "0 auto",
-            background: "#ffffff",
-            color: "#18181b",
-            padding: 40,
-            fontFamily: "Arial, Helvetica, sans-serif",
-            fontSize: 13,
-            lineHeight: 1.5,
-          }}
-        >
+      <div className="flex-1 overflow-auto p-2 sm:p-8">
+        <div style={{ zoom: escala }}>
           <div
+            ref={folhaRef}
             style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              borderBottom: `3px solid ${azul}`,
-              paddingBottom: 16,
-              marginBottom: 24,
+              width: 780,
+              margin: "0 auto",
+              background: "#ffffff",
+              color: "#18181b",
+              padding: 40,
+              fontFamily: "Arial, Helvetica, sans-serif",
+              fontSize: 13,
+              lineHeight: 1.5,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="BugCost" style={{ height: 36 }} />
-              <span style={{ fontSize: 22, fontWeight: 700 }}>
-                Bug<span style={{ color: azul }}>Cost</span>
-              </span>
-            </div>
-            <div style={{ textAlign: "right", color: cinza, fontSize: 12 }}>
-              <div style={{ fontWeight: 700, color: "#18181b", fontSize: 14 }}>
-                Relatório de Impacto Financeiro
-              </div>
-              <div>Gerado em {data}</div>
-            </div>
-          </div>
-
-          {dados.simulado && (
-            <div style={{ background: "#fffbeb", border: "1px solid #fde68a", padding: "10px 14px", marginBottom: 16, fontWeight: 700 }}>
-              DADOS SIMULADOS: a análise falhou e este relatório é apenas um exemplo.
-            </div>
-          )}
-
-          <div
-            className="evitar-quebra"
-            style={{
-              background: "#fef2f2",
-              border: "1px solid #fecaca",
-              borderLeft: `6px solid ${vermelho}`,
-              padding: "18px 22px",
-              marginBottom: 20,
-            }}
-          >
-            <div style={{ color: cinza, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 }}>
-              Prejuízo estimado
-            </div>
-            <div style={{ color: vermelho, fontSize: 38, fontWeight: 700 }}>
-              {reais(dados.prejuizoEstimado)}
-            </div>
-          </div>
-
-          <div className="evitar-quebra" style={{ display: "flex", gap: 12, marginBottom: 24 }}>
-            {[
-              ["Fora do ar", `${dados.downtimeMinutos ?? "-"} min`],
-              ["Erros encontrados", dados.errosEncontrados],
-              ["Nível de risco", dados.nivelRisco],
-              ["Valor por minuto", valorMinuto],
-            ].map(([nome, valor]) => (
-              <div
-                key={String(nome)}
-                style={{ flex: 1, border: `1px solid ${borda}`, padding: "10px 12px" }}
-              >
-                <div style={{ color: cinza, fontSize: 11 }}>{nome}</div>
-                <div style={{ fontWeight: 700, fontSize: 16 }}>{valor}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="evitar-quebra" style={{ marginBottom: 22 }}>
-            <h3 style={titulo}>Resumo</h3>
-            <p style={{ margin: 0 }}>{dados.explicacao}</p>
-          </div>
-
-          <div className="evitar-quebra" style={{ marginBottom: 22 }}>
-            <h3 style={titulo}>Impacto no negócio</h3>
-            <p style={{ margin: 0 }}>{dados.impactoDireto}</p>
-            <p style={{ margin: "8px 0 0", color: cinza, fontSize: 12 }}>
-              Cálculo: faturamento mensal de {reais(faturamento)} ÷ 43.200
-              minutos = {valorMinuto} por minuto, multiplicado por {dados.downtimeMinutos ?? 0}{" "}
-              minutos fora do ar.
-            </p>
-          </div>
-
-          <div style={{ marginBottom: 22 }}>
-            <h3 style={titulo}>Erros encontrados</h3>
-            {dados.listaDeErros?.map((erro, i) => (
-              <div
-                key={i}
-                className="evitar-quebra"
-                style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: `1px solid ${borda}` }}
-              >
-                <span style={{ color: azul, fontWeight: 700 }}>{i + 1}.</span>
-                <span>{erro}</span>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ marginBottom: 24 }}>
-            <h3 style={titulo}>Correção sugerida</h3>
-            <pre
+            <div
               style={{
-                background: "#f4f4f5",
-                border: `1px solid ${borda}`,
-                padding: 14,
-                margin: 0,
-                fontFamily: "Consolas, monospace",
-                fontSize: 11,
-                whiteSpace: "pre-wrap",
-                wordBreak: "break-word",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                borderBottom: `3px solid ${azul}`,
+                paddingBottom: 16,
+                marginBottom: 24,
               }}
             >
-              {codigo}
-            </pre>
-          </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/logo.png" alt="BugCost" style={{ height: 36 }} />
+                <span style={{ fontSize: 22, fontWeight: 700 }}>
+                  Bug<span style={{ color: azul }}>Cost</span>
+                </span>
+              </div>
+              <div style={{ textAlign: "right", color: cinza, fontSize: 12 }}>
+                <div style={{ fontWeight: 700, color: "#18181b", fontSize: 14 }}>
+                  Relatório de Impacto Financeiro
+                </div>
+                <div>Gerado em {data}</div>
+              </div>
+            </div>
 
-          <div
-            style={{
-              borderTop: `1px solid ${borda}`,
-              paddingTop: 10,
-              color: "#a1a1aa",
-              fontSize: 10,
-              textAlign: "center",
-            }}
-          >
-            Relatório gerado pelo BugCost. Os valores são estimativas feitas a partir do log enviado.
+            {dados.simulado && (
+              <div style={{ background: "#fffbeb", border: "1px solid #fde68a", padding: "10px 14px", marginBottom: 16, fontWeight: 700 }}>
+                DADOS SIMULADOS: a análise falhou e este relatório é apenas um exemplo.
+              </div>
+            )}
+
+            <div
+              className="evitar-quebra"
+              style={{
+                background: "#fef2f2",
+                border: "1px solid #fecaca",
+                borderLeft: `6px solid ${vermelho}`,
+                padding: "18px 22px",
+                marginBottom: 20,
+              }}
+            >
+              <div style={{ color: cinza, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 }}>
+                Prejuízo estimado
+              </div>
+              <div style={{ color: vermelho, fontSize: 38, fontWeight: 700 }}>
+                {reais(dados.prejuizoEstimado)}
+              </div>
+            </div>
+
+            <div className="evitar-quebra" style={{ display: "flex", gap: 12, marginBottom: 24 }}>
+              {[
+                ["Fora do ar", `${dados.downtimeMinutos ?? "-"} min`],
+                ["Erros encontrados", dados.errosEncontrados],
+                ["Nível de risco", dados.nivelRisco],
+                ["Valor por minuto", valorMinuto],
+              ].map(([nome, valor]) => (
+                <div
+                  key={String(nome)}
+                  style={{ flex: 1, border: `1px solid ${borda}`, padding: "10px 12px" }}
+                >
+                  <div style={{ color: cinza, fontSize: 11 }}>{nome}</div>
+                  <div style={{ fontWeight: 700, fontSize: 16 }}>{valor}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="evitar-quebra" style={{ marginBottom: 22 }}>
+              <h3 style={titulo}>Resumo</h3>
+              <p style={{ margin: 0 }}>{dados.explicacao}</p>
+            </div>
+
+            <div className="evitar-quebra" style={{ marginBottom: 22 }}>
+              <h3 style={titulo}>Impacto no negócio</h3>
+              <p style={{ margin: 0 }}>{dados.impactoDireto}</p>
+              <p style={{ margin: "8px 0 0", color: cinza, fontSize: 12 }}>
+                Cálculo: faturamento mensal de {reais(faturamento)} ÷ 43.200
+                minutos = {valorMinuto} por minuto, multiplicado por {dados.downtimeMinutos ?? 0}{" "}
+                minutos fora do ar.
+              </p>
+            </div>
+
+            <div style={{ marginBottom: 22 }}>
+              <h3 style={titulo}>Erros encontrados</h3>
+              {dados.listaDeErros?.map((erro, i) => (
+                <div
+                  key={i}
+                  className="evitar-quebra"
+                  style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: `1px solid ${borda}` }}
+                >
+                  <span style={{ color: azul, fontWeight: 700 }}>{i + 1}.</span>
+                  <span>{erro}</span>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ marginBottom: 24 }}>
+              <h3 style={titulo}>Correção sugerida</h3>
+              <pre
+                style={{
+                  background: "#f4f4f5",
+                  border: `1px solid ${borda}`,
+                  padding: 14,
+                  margin: 0,
+                  fontFamily: "Consolas, monospace",
+                  fontSize: 11,
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-word",
+                }}
+              >
+                {codigo}
+              </pre>
+            </div>
+
+            <div
+              style={{
+                borderTop: `1px solid ${borda}`,
+                paddingTop: 10,
+                color: "#a1a1aa",
+                fontSize: 10,
+                textAlign: "center",
+              }}
+            >
+              Relatório gerado pelo BugCost. Os valores são estimativas feitas a partir do log enviado.
+            </div>
           </div>
         </div>
       </div>

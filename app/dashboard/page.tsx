@@ -20,7 +20,7 @@ import { chaveDoLog, contaAtual, salvarAnalise } from "../conta";
 import { Analise, MINUTOS_MES, limparCodigo, reais } from "./tipos";
 import Logo from "../Logo";
 
-const cartao = "cartao p-6 rounded-lg";
+const cartao = "cartao p-4 sm:p-6 rounded-lg";
 const rotulo = "apagado mb-3 flex items-center gap-2 text-sm font-bold";
 const tituloTexto = "mb-4 text-sm font-bold italic text-blue-400";
 const texto = "text-base leading-relaxed text-zinc-300";
@@ -164,22 +164,22 @@ export default function Dashboard() {
             </div>
           </header>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-            <div className={cartao}>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+            <div className={`${cartao} col-span-2 sm:col-span-1`}>
               <div className="mb-3 flex items-center gap-2 text-sm font-bold text-red-500">
                 <TrendingDown size={18} /> PREJUÍZO
               </div>
-              <p className="text-3xl font-bold break-words md:text-4xl">{reais(dadosIA?.prejuizoEstimado ?? 0)}</p>
+              <p className="text-3xl font-bold break-words sm:text-4xl">{reais(dadosIA?.prejuizoEstimado ?? 0)}</p>
             </div>
 
             <button
               onClick={() => setPainelAberto(!painelAberto)}
-              className={`${cartao} cursor-pointer text-left border-blue-500/40 hover:border-blue-400`}
+              className={`${cartao} col-span-2 cursor-pointer text-left border-blue-500/40 hover:border-blue-400 sm:col-span-1`}
             >
               <span className={`${rotulo} text-amber-400`}>
                 <AlertTriangle size={18} /> ERROS
               </span>
-              <span className="flex items-center gap-2 text-4xl font-bold">
+              <span className="flex items-center gap-2 text-3xl font-bold sm:text-4xl">
                 {dadosIA?.errosEncontrados}
                 <ChevronDown className={`transition-transform ${painelAberto ? "rotate-180" : ""}`} />
               </span>
@@ -192,7 +192,7 @@ export default function Dashboard() {
               <div className={`${rotulo} text-sky-400`}>
                 <Clock size={18} /> FORA DO AR
               </div>
-              <p className="text-4xl font-bold">
+              <p className="text-3xl font-bold sm:text-4xl">
                 {dadosIA?.downtimeMinutos ?? "-"}
                 <span className="apagado text-base font-medium"> min</span>
               </p>
@@ -202,7 +202,7 @@ export default function Dashboard() {
               <div className={`${rotulo} text-orange-400`}>
                 <CircleAlert size={18} /> RISCO
               </div>
-              <p className="text-4xl font-bold">{dadosIA?.nivelRisco}</p>
+              <p className="text-xl font-bold min-[360px]:text-2xl sm:text-4xl">{dadosIA?.nivelRisco}</p>
             </div>
           </div>
 

@@ -10,7 +10,7 @@ body {
   color: #ffffff;
 }
 
-/* CLASSES USADAS EM VÁRIAS TELAS */
+/* CLASSES USADAS EM VÁRIAS PÁGINAS */
 @layer components {
   .cartao {
     @apply rounded-xl border border-white/10 bg-white/5 shadow-none;

@@ -15,7 +15,7 @@ export const MINUTOS_MES = 43200;
 
 export function reais(valor: number | string) {
   const numero = Number(valor) || 0;
-  return "R$ " + numero.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return "R$\u00a0" + numero.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function limparCodigo(codigo?: string) {
